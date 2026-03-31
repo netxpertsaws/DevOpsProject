@@ -1,0 +1,10 @@
+# =============================================================================
+# Kubernetes Namespace for DevOps Demo Application
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devops-demo
+  labels:
+    app: devops-demo
+    environment: production
