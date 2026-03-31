@@ -46,30 +46,34 @@ provider "aws" {
 }
 
 # Configure Kubernetes provider with EKS
-provider "kubernetes" {
-  host                   = module.eks.cluster_endpoint
-  cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
-
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
-  }
-}
+# NOTE: Commented out - requires AWS CLI for authentication
+# Uncomment after cluster creation and AWS CLI setup
+# provider "kubernetes" {
+#   host                   = module.eks.cluster_endpoint
+#   cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
+#
+#   exec {
+#     api_version = "client.authentication.k8s.io/v1beta1"
+#     command     = "aws"
+#     args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
+#   }
+# }
 
 # Configure Helm provider
-provider "helm" {
-  kubernetes {
-    host                   = module.eks.cluster_endpoint
-    cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
-
-    exec {
-      api_version = "client.authentication.k8s.io/v1beta1"
-      command     = "aws"
-      args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
-    }
-  }
-}
+# NOTE: Commented out - requires AWS CLI for authentication
+# Uncomment after cluster creation and AWS CLI setup
+# provider "helm" {
+#   kubernetes {
+#     host                   = module.eks.cluster_endpoint
+#     cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
+#
+#     exec {
+#       api_version = "client.authentication.k8s.io/v1beta1"
+#       command     = "aws"
+#       args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
+#     }
+#   }
+# }
 
 # -----------------------------------------------------------------------------
 # Data Sources
@@ -293,6 +297,15 @@ resource "aws_ecr_lifecycle_policy" "app" {
 # -----------------------------------------------------------------------------
 # AWS Load Balancer Controller (for Ingress)
 # -----------------------------------------------------------------------------
+# NOTE: Commented out to allow cluster creation without AWS CLI
+# After cluster is created, install AWS CLI and uncomment this section,
+# then run: terraform apply
+#
+# Alternatively, install the Load Balancer Controller manually with Helm:
+#   helm repo add eks https://aws.github.io/eks-charts
+#   helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+#     -n kube-system --set clusterName=devops-demo-production
+
 module "aws_load_balancer_controller_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
   version = "~> 5.0"
@@ -310,32 +323,33 @@ module "aws_load_balancer_controller_irsa" {
   tags = local.tags
 }
 
-resource "helm_release" "aws_load_balancer_controller" {
-  name       = "aws-load-balancer-controller"
-  repository = "https://aws.github.io/eks-charts"
-  chart      = "aws-load-balancer-controller"
-  namespace  = "kube-system"
-  version    = "1.6.2"
-
-  set {
-    name  = "clusterName"
-    value = module.eks.cluster_name
-  }
-
-  set {
-    name  = "serviceAccount.create"
-    value = "true"
-  }
-
-  set {
-    name  = "serviceAccount.name"
-    value = "aws-load-balancer-controller"
-  }
-
-  set {
-    name  = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
-    value = module.aws_load_balancer_controller_irsa.iam_role_arn
-  }
-
-  depends_on = [module.eks]
-}
+# Uncomment after installing AWS CLI and configuring kubectl access
+# resource "helm_release" "aws_load_balancer_controller" {
+#   name       = "aws-load-balancer-controller"
+#   repository = "https://aws.github.io/eks-charts"
+#   chart      = "aws-load-balancer-controller"
+#   namespace  = "kube-system"
+#   version    = "1.6.2"
+#
+#   set {
+#     name  = "clusterName"
+#     value = module.eks.cluster_name
+#   }
+#
+#   set {
+#     name  = "serviceAccount.create"
+#     value = "true"
+#   }
+#
+#   set {
+#     name  = "serviceAccount.name"
+#     value = "aws-load-balancer-controller"
+#   }
+#
+#   set {
+#     name  = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
+#     value = module.aws_load_balancer_controller_irsa.iam_role_arn
+#   }
+#
+#   depends_on = [module.eks]
+# }
