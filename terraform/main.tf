@@ -225,9 +225,13 @@ module "eks" {
   } : {}
 
   # Cluster access management
-  manage_aws_auth_configmap = true
+  # Set to false to avoid requiring AWS CLI during terraform apply
+  # You can manually configure aws-auth after cluster creation if needed
+  manage_aws_auth_configmap = false
 
-  aws_auth_roles = var.additional_aws_auth_roles
+  # Uncomment below if you want Terraform to manage aws-auth (requires AWS CLI)
+  # manage_aws_auth_configmap = true
+  # aws_auth_roles = var.additional_aws_auth_roles
 
   tags = local.tags
 }
